@@ -24,6 +24,7 @@ struct LogEntry
 };
 struct AnalysisResult
 {
+    bool fileOpened = false;
     vector<LogEntry> entries;
     map<string, int> ipCount;
     map<string, vector<long long>> ipTimeSeconds;
@@ -428,6 +429,7 @@ AnalysisResult analyzeLogFile(const string &filename)
         cout << "Unable to open log file!" << endl;
         return result;
     }
+    result.fileOpened = true;
     string line;
     string timestamp;
     bool validTimestamp = false;
@@ -659,7 +661,10 @@ AnalysisResult analyzeLogFile(const string &filename)
 int main()
 {
     AnalysisResult result = analyzeLogFile("sample.log");
-
+    if (!result.fileOpened)
+    {
+        return 1;
+    }
     for (int i = 0; i < result.entries.size(); i++)
     {
         displayLogEntry(result.entries[i], i + 1);
