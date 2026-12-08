@@ -27,7 +27,6 @@ struct AnalysisResult
     vector<LogEntry> entries;
     map<string, int> ipCount;
     map<string, vector<long long>> ipTimeSeconds;
-    map<string, vector<string>> ipTimestamps;
     int infoCount = 0;
     int warningCount = 0;
     int errorCount = 0;
@@ -383,7 +382,41 @@ string determineSecurityStatus(const AnalysisResult &result)
 
     return "NORMAL";
 }
+vector<string> detectBruteForceAttempts(const AnalysisResult &result)
+{
+    vector<string> detectedIPs;
 
+    for (const auto &entry : result.ipTimeSeconds)
+    {
+        vector<long long> times = entry.second;
+        sort(times.begin(), times.end());
+
+        for (int i = 0; i < times.size(); i++)
+        {
+            int attemptsWithinWindow = 1;
+
+            for (int j = i + 1; j < times.size(); j++)
+            {
+                if (times[j] - times[i] <= 900)
+                {
+                    attemptsWithinWindow++;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            if (attemptsWithinWindow >= 3)
+            {
+                detectedIPs.push_back(entry.first);
+                break;
+            }
+        }
+    }
+
+    return detectedIPs;
+}
 AnalysisResult analyzeLogFile(const string &filename)
 {
     AnalysisResult result;
@@ -612,7 +645,6 @@ AnalysisResult analyzeLogFile(const string &filename)
                 if (validTimestamp)
                 {
                     result.ipTimeSeconds[ipAddress].push_back(totalSeconds);
-                    result.ipTimestamps[ipAddress].push_back(timestamp);
                 }
             }
         }
@@ -632,38 +664,14 @@ int main()
     {
         displayLogEntry(result.entries[i], i + 1);
     }
+    vector<string> bruteForceIPs = detectBruteForceAttempts(result);
 
-    for (auto entry : result.ipTimeSeconds)
+    for (const string &ip : bruteForceIPs)
     {
-        vector<long long> times = entry.second;
-        sort(times.begin(), times.end());
-
-        for (int i = 0; i < times.size(); i++)
-        {
-            int attemptsWithinWindow = 1;
-
-            for (int j = i + 1; j < times.size(); j++)
-            {
-                if (times[j] - times[i] <= 900)
-                {
-                    attemptsWithinWindow++;
-                }
-                else
-                {
-                    break;
-                }
-            }
-
-            if (attemptsWithinWindow >= 3)
-            {
-                cout << "ALERT: IP " << entry.first
-                     << " made 3 or more failed login attempts within 15 minutes!"
-                     << endl;
-                break;
-            }
-        }
+        cout << "ALERT: IP " << ip
+             << " made 3 or more failed login attempts within 15 minutes!"
+             << endl;
     }
-
     cout << "\n========== IP Address Analysis ==========" << endl;
 
     for (auto entry : result.ipCount)
@@ -716,7 +724,8 @@ int main()
     cout << "Total log lines  :" << result.totalLines << endl;
     cout << "Classified entries :"
          << result.infoCount + result.warningCount +
-                result.errorCount + result.debugCount << endl;
+                result.errorCount + result.debugCount
+         << endl;
 
     return 0;
 }
