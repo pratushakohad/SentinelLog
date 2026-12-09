@@ -144,23 +144,40 @@ vector<LogEntry> detectUnauthorizedAccessEvents(
 bool isValidIPAddress(const string &ipAddress);
 string extractIPFromMessage(const string &message)
 {
-    size_t ipPosition = message.find("from ");
+    vector<string> markers = {
+        "from ",
+        "source IP: ",
+        "source ip: ",
+        "IP: ",
+        "ip: "};
 
-    if (ipPosition == string::npos)
+    for (const auto &marker : markers)
     {
-        return "";
-    }
+        size_t ipPosition = message.find(marker);
 
-    ipPosition += 5;
+        if (ipPosition == string::npos)
+        {
+            continue;
+        }
 
-    size_t ipEnd = message.find_first_of(" \t", ipPosition);
+        ipPosition += marker.length();
 
-    string ipAddress = message.substr(
-        ipPosition, ipEnd - ipPosition);
+        size_t ipEnd = message.find_first_of(" \t,;)]}", ipPosition);
 
-    if (isValidIPAddress(ipAddress))
-    {
-        return ipAddress;
+        string ipAddress = message.substr(
+            ipPosition, ipEnd - ipPosition);
+        while (!ipAddress.empty() &&
+               (ipAddress.back() == '.' ||
+                ipAddress.back() == ')' ||
+                ipAddress.back() == ']' ||
+                ipAddress.back() == '}'))
+        {
+            ipAddress.pop_back();
+        }
+        if (isValidIPAddress(ipAddress))
+        {
+            return ipAddress;
+        }
     }
 
     return "";
