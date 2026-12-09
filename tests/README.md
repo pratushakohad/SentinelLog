@@ -1,9 +1,10 @@
 # SentinelLog – Test Documentation
 
 ## Overview
+
 This folder contains sample log files used to test the functionality and reliability of SentinelLog.
 
-Each test file focuses on a specific feature or edge case.
+Each test file focuses on a specific feature or edge case. SentinelLog supports both manual testing and automated testing through a PowerShell test runner.
 
 ## Test Cases
 
@@ -37,19 +38,47 @@ Each test file focuses on a specific feature or edge case.
 ### 7. Correlated Suspicious Activity
 - `suspicious_activity_test.log` – Tests correlation between brute-force attempts and unauthorized-access events.
 
-## Running Tests
+## Running Automated Tests
 
-1. Open the SentinelLog project in VS Code.
-2. Select the required test file in `main.cpp` by changing the input filename.
+1. Open the SentinelLog project folder in VS Code.
+2. Open the terminal in the project folder.
 3. Compile the program:
 
    `g++ main.cpp -o main`
 
-4. Run the program:
+4. Run the automated test script:
 
-   `.\main`
+   `.\run_tests.ps1`
 
-5. Compare the output with the expected behavior of the selected test case.
+5. Check the test results and final summary.
 
-## Note
-These are manual test cases using sample log files. Automated test execution and assertions are not yet implemented.
+The automated test runner currently verifies:
+
+- 15-minute brute-force detection.
+- Exact 15-minute boundary detection.
+- Two attempts not triggering an alert.
+- Duplicate timestamp handling.
+- Missing log file error handling.
+
+The script displays PASS or FAIL for each test and provides a final count of passed and failed tests.
+
+## Running Individual Tests
+
+To run a specific test file manually, use:
+
+`.\main tests/15min_test.log`
+
+Replace the filename with the required test file.
+
+To analyse the default sample log, run:
+
+`.\main`
+
+## Test Results
+
+The current automated test suite contains five verified tests.
+
+Latest verified result:
+
+- Passed: 5
+- Failed: 0

@@ -855,10 +855,16 @@ AnalysisResult analyzeLogFile(const string &filename)
     return result;
 }
 
-int main()
+int main(int argc, char *argv[])
 {
-    AnalysisResult result = analyzeLogFile("sample.log");
+    string filename = "sample.log";
 
+    if (argc > 1)
+    {
+        filename = argv[1];
+    }
+
+    AnalysisResult result = analyzeLogFile(filename);
     if (!result.fileOpened)
     {
         return 1;
