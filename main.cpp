@@ -141,6 +141,56 @@ vector<LogEntry> detectUnauthorizedAccessEvents(
 
     return unauthorizedEvents;
 }
+bool isValidIPAddress(const string &ipAddress);
+string extractIPFromMessage(const string &message)
+{
+    size_t ipPosition = message.find("from ");
+
+    if (ipPosition == string::npos)
+    {
+        return "";
+    }
+
+    ipPosition += 5;
+
+    size_t ipEnd = message.find_first_of(" \t", ipPosition);
+
+    string ipAddress = message.substr(
+        ipPosition, ipEnd - ipPosition);
+
+    if (isValidIPAddress(ipAddress))
+    {
+        return ipAddress;
+    }
+
+    return "";
+}
+vector<string> detectCorrelatedSuspiciousIPs(
+    const vector<string> &bruteForceIPs,
+    const vector<LogEntry> &unauthorizedEvents)
+{
+    vector<string> correlatedIPs;
+
+    for (const auto &entry : unauthorizedEvents)
+    {
+        string ipAddress = extractIPFromMessage(entry.message);
+
+        if (ipAddress.empty())
+        {
+            continue;
+        }
+
+        if (find(bruteForceIPs.begin(), bruteForceIPs.end(),
+                 ipAddress) != bruteForceIPs.end() &&
+            find(correlatedIPs.begin(), correlatedIPs.end(),
+                 ipAddress) == correlatedIPs.end())
+        {
+            correlatedIPs.push_back(ipAddress);
+        }
+    }
+
+    return correlatedIPs;
+}
 string detectTimestamp(const string &line)
 {
     if (line.length() >= 21 && line[0] == '[' && line[20] == ']')
@@ -801,6 +851,11 @@ int main()
         detectHighSeverityEvents(result.entries);
     vector<LogEntry> unauthorizedEvents =
         detectUnauthorizedAccessEvents(result.entries);
+    vector<string> bruteForceIPs =
+        detectBruteForceAttempts(result);
+
+    vector<string> correlatedIPs =
+        detectCorrelatedSuspiciousIPs(bruteForceIPs, unauthorizedEvents);
     cout << "\n========== HIGH SEVERITY EVENTS ==========" << endl;
 
     if (highSeverityEvents.empty())
@@ -821,7 +876,6 @@ int main()
     {
         displayLogEntry(result.entries[i], i + 1);
     }
-    vector<string> bruteForceIPs = detectBruteForceAttempts(result);
 
     for (const string &ip : bruteForceIPs)
     {
@@ -841,6 +895,23 @@ int main()
         {
             cout << "Log Level: " << entry.level << endl;
             cout << "Message: " << entry.message << endl;
+            cout << "-----------------------------------" << endl;
+        }
+    }
+    cout << "\n========== CORRELATED SUSPICIOUS ACTIVITY ==========" << endl;
+
+    if (correlatedIPs.empty())
+    {
+        cout << "No correlated suspicious activity detected." << endl;
+    }
+    else
+    {
+        for (const auto &ip : correlatedIPs)
+        {
+            cout << "SUSPICIOUS ACTIVITY DETECTED!" << endl;
+            cout << "Source IP: " << ip << endl;
+            cout << "Reason: Brute-force attempts combined with unauthorized access."
+                 << endl;
             cout << "-----------------------------------" << endl;
         }
     }
