@@ -112,6 +112,35 @@ vector<LogEntry> detectHighSeverityEvents(const vector<LogEntry> &entries)
 
     return highSeverityEvents;
 }
+vector<LogEntry> detectUnauthorizedAccessEvents(
+    const vector<LogEntry> &entries)
+{
+    vector<LogEntry> unauthorizedEvents;
+
+    for (const auto &entry : entries)
+    {
+        string message = entry.message;
+
+        transform(message.begin(), message.end(), message.begin(),
+                  [](unsigned char ch)
+                  {
+                      return tolower(ch);
+                  });
+        if (message.rfind("no ", 0) == 0)
+        {
+            continue;
+        }
+        if (message.find("unauthorized access") != string::npos ||
+            message.find("access denied") != string::npos ||
+            message.find("permission denied") != string::npos ||
+            message.find("insufficient privileges") != string::npos)
+        {
+            unauthorizedEvents.push_back(entry);
+        }
+    }
+
+    return unauthorizedEvents;
+}
 string detectTimestamp(const string &line)
 {
     if (line.length() >= 21 && line[0] == '[' && line[20] == ']')
@@ -770,7 +799,8 @@ int main()
 
     vector<LogEntry> highSeverityEvents =
         detectHighSeverityEvents(result.entries);
-
+    vector<LogEntry> unauthorizedEvents =
+        detectUnauthorizedAccessEvents(result.entries);
     cout << "\n========== HIGH SEVERITY EVENTS ==========" << endl;
 
     if (highSeverityEvents.empty())
@@ -798,6 +828,21 @@ int main()
         cout << "ALERT: IP " << ip
              << " made 3 or more failed login attempts within 15 minutes!"
              << endl;
+    }
+    cout << "\n========== UNAUTHORIZED ACCESS EVENTS ==========" << endl;
+
+    if (unauthorizedEvents.empty())
+    {
+        cout << "No unauthorized access events detected." << endl;
+    }
+    else
+    {
+        for (const auto &entry : unauthorizedEvents)
+        {
+            cout << "Log Level: " << entry.level << endl;
+            cout << "Message: " << entry.message << endl;
+            cout << "-----------------------------------" << endl;
+        }
     }
     cout << "\n========== IP Address Analysis ==========" << endl;
 
