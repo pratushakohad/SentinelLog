@@ -418,6 +418,44 @@ vector<string> detectBruteForceAttempts(const AnalysisResult &result)
 
     return detectedIPs;
 }
+bool isValidIPAddress(const string &ipAddress)
+{
+    if (ipAddress.empty() || ipAddress.front() == '.' || ipAddress.back() == '.')
+    {
+        return false;
+    }
+
+    stringstream ss(ipAddress);
+    string part;
+    int parts = 0;
+
+    while (getline(ss, part, '.'))
+    {
+        if (part.empty() || part.length() > 3)
+        {
+            return false;
+        }
+
+        for (char ch : part)
+        {
+            if (!isdigit(static_cast<unsigned char>(ch)))
+            {
+                return false;
+            }
+        }
+
+        int number = stoi(part);
+
+        if (number > 255)
+        {
+            return false;
+        }
+
+        parts++;
+    }
+
+    return parts == 4;
+}
 AnalysisResult analyzeLogFile(const string &filename)
 {
     AnalysisResult result;
@@ -593,7 +631,6 @@ AnalysisResult analyzeLogFile(const string &filename)
 
         if (line[0] == '<')
         {
-            // Syslog message and level are already extracted.
         }
         else
         {
@@ -641,12 +678,18 @@ AnalysisResult analyzeLogFile(const string &filename)
 
             if (ipPosition != string::npos)
             {
-                ipAddress = line.substr(ipPosition + 5);
-                result.ipCount[ipAddress]++;
+                size_t ipEnd = line.find_first_of(" \t", ipPosition + 5);
 
-                if (validTimestamp)
+                ipAddress = line.substr(ipPosition + 5, ipEnd - (ipPosition + 5));
+
+                if (isValidIPAddress(ipAddress))
                 {
-                    result.ipTimeSeconds[ipAddress].push_back(totalSeconds);
+                    result.ipCount[ipAddress]++;
+
+                    if (validTimestamp)
+                    {
+                        result.ipTimeSeconds[ipAddress].push_back(totalSeconds);
+                    }
                 }
             }
         }
