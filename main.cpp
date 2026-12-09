@@ -8,6 +8,7 @@
 #include <sstream>
 #include <ctime>
 #include <stdexcept>
+#include <set>
 using namespace std;
 
 struct LogEntry
@@ -34,6 +35,7 @@ struct AnalysisResult
     int debugCount = 0;
     int failedLoginCount = 0;
     int totalLines = 0;
+    int duplicateLogCount = 0;
     int unclassifiedCount = 0;
 
     int suspiciousIPCount = 0;
@@ -469,6 +471,7 @@ AnalysisResult analyzeLogFile(const string &filename)
     }
     result.fileOpened = true;
     string line;
+    set<string> seenLogLines;
     string timestamp;
     bool validTimestamp = false;
     bool validFormat = true;
@@ -477,10 +480,15 @@ AnalysisResult analyzeLogFile(const string &filename)
     while (getline(file, line))
     {
         result.totalLines++;
-
-        if (line.find_first_not_of(" \t\r\n") == string::npos)
+        if (line.empty() || all_of(line.begin(), line.end(), [](unsigned char ch)
+                                   { return isspace(ch); }))
         {
             continue;
+        }
+
+        if (!seenLogLines.insert(line).second)
+        {
+            result.duplicateLogCount++;
         }
 
         validFormat = true;
@@ -750,6 +758,7 @@ int main()
 
     cout << "\n============ SECURITY SUMMARY =============\n";
     cout << "Total Failed Login Attempts : " << result.failedLoginCount << endl;
+    cout << "Duplicate Log Entries: " << result.duplicateLogCount << endl;
     cout << "Suspicious IP Addresses :" << result.suspiciousIPCount << endl;
     cout << "Highest Risk IP :" << result.highestRiskIP << endl;
     cout << "Highest Failed Attempts :" << result.highestAttempts << endl;
