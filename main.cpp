@@ -15,6 +15,7 @@ struct LogEntry
 {
     string timestamp;
     string level;
+    int severityScore = 0;
     string message;
     string rawLine;
     string hostname;
@@ -32,12 +33,12 @@ struct AnalysisResult
     int infoCount = 0;
     int warningCount = 0;
     int errorCount = 0;
+    int criticalCount = 0;
     int debugCount = 0;
     int failedLoginCount = 0;
     int totalLines = 0;
     int duplicateLogCount = 0;
     int unclassifiedCount = 0;
-
     int suspiciousIPCount = 0;
     int highestAttempts = 0;
     string highestRiskIP = "None";
@@ -54,6 +55,11 @@ string detectLogLevel(const string &line)
     {
         return "WARNING";
     }
+    else if (line.find("[CRITICAL]") != string::npos ||
+             line.find(" CRITICAL ") != string::npos)
+    {
+        return "CRITICAL";
+    }
     else if (line.find("[ERROR]") != string::npos ||
              line.find(" ERROR ") != string::npos)
     {
@@ -66,6 +72,45 @@ string detectLogLevel(const string &line)
     }
 
     return "Unknown";
+}
+int calculateSeverityScore(const string &level)
+{
+    if (level == "DEBUG")
+    {
+        return 0;
+    }
+    else if (level == "INFO")
+    {
+        return 1;
+    }
+    else if (level == "WARNING")
+    {
+        return 2;
+    }
+    else if (level == "ERROR")
+    {
+        return 3;
+    }
+    else if (level == "CRITICAL")
+    {
+        return 4;
+    }
+
+    return -1;
+}
+vector<LogEntry> detectHighSeverityEvents(const vector<LogEntry> &entries)
+{
+    vector<LogEntry> highSeverityEvents;
+
+    for (const auto &entry : entries)
+    {
+        if (entry.severityScore >= 3)
+        {
+            highSeverityEvents.push_back(entry);
+        }
+    }
+
+    return highSeverityEvents;
 }
 string detectTimestamp(const string &line)
 {
@@ -332,6 +377,7 @@ void displayLogEntry(const LogEntry &entry, int entryNumber)
         cout << "Log Level: " << entry.level << endl;
         cout << "Message: " << entry.message << endl;
     }
+    cout << "Severity Score: " << entry.severityScore << endl;
     cout << "Valid Syslog: "
          << (entry.validSyslog ? "Yes" : "No") << endl;
 
@@ -645,7 +691,7 @@ AnalysisResult analyzeLogFile(const string &filename)
             entry.message = extractMessage(line);
             entry.level = detectLogLevel(line);
         }
-
+        entry.severityScore = calculateSeverityScore(entry.level);
         result.entries.push_back(entry);
 
         if (entry.level == "INFO")
@@ -655,6 +701,10 @@ AnalysisResult analyzeLogFile(const string &filename)
         else if (entry.level == "WARNING")
         {
             result.warningCount++;
+        }
+        else if (entry.level == "CRITICAL")
+        {
+            result.criticalCount++;
         }
         else if (entry.level == "ERROR")
         {
@@ -712,9 +762,30 @@ AnalysisResult analyzeLogFile(const string &filename)
 int main()
 {
     AnalysisResult result = analyzeLogFile("sample.log");
+
     if (!result.fileOpened)
     {
         return 1;
+    }
+
+    vector<LogEntry> highSeverityEvents =
+        detectHighSeverityEvents(result.entries);
+
+    cout << "\n========== HIGH SEVERITY EVENTS ==========" << endl;
+
+    if (highSeverityEvents.empty())
+    {
+        cout << "No high-severity events detected." << endl;
+    }
+    else
+    {
+        for (const auto &entry : highSeverityEvents)
+        {
+            cout << "Log Level: " << entry.level << endl;
+            cout << "Severity Score: " << entry.severityScore << endl;
+            cout << "Message: " << entry.message << endl;
+            cout << "-----------------------------------" << endl;
+        }
     }
     for (int i = 0; i < result.entries.size(); i++)
     {
@@ -769,6 +840,7 @@ int main()
     cout << "INFO entries  :" << result.infoCount << endl;
     cout << "WARNING entries  :" << result.warningCount << endl;
     cout << "ERROR entries  :" << result.errorCount << endl;
+    cout << "CRITICAL entries  :" << result.criticalCount << endl;
     cout << "DEBUG entries  :" << result.debugCount << endl;
     cout << "Failed login attempts  :" << result.failedLoginCount << endl;
 
@@ -781,7 +853,7 @@ int main()
     cout << "Total log lines  :" << result.totalLines << endl;
     cout << "Classified entries :"
          << result.infoCount + result.warningCount +
-                result.errorCount + result.debugCount
+                result.errorCount + result.criticalCount + result.debugCount
          << endl;
 
     return 0;
