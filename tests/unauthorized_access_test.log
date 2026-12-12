@@ -1,0 +1,6 @@
+[2026-11-07 13:00:00] [WARNING] UNAUTHORIZED ACCESS attempt detected
+[2026-11-07 13:01:00] [ERROR] Access Denied for user admin
+[2026-11-07 13:02:00] [WARNING] permission denied for restricted resource
+[2026-11-07 13:03:00] [ERROR] Insufficient Privileges to execute command
+[2026-11-07 13:04:00] [INFO] Application running normally
+[2026-11-07 13:05:00] [INFO] No unauthorized access attempts were found.

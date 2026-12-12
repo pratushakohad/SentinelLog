@@ -1,0 +1,5 @@
+[2026-11-07 09:00:00] [INFO] Application started
+[2026-11-07 09:01:00] [WARNING] Multiple failed login attempts
+[2026-11-07 09:02:00] [ERROR] Database connection failed
+[2026-11-07 09:03:00] [CRITICAL] Unauthorized root access detected
+[2026-11-07 09:04:00] [DEBUG] Monitoring initialized

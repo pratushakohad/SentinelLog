@@ -15,13 +15,28 @@ Each test file focuses on a specific feature or edge case. SentinelLog supports 
 - `duplicate_time_test.log` - Tests attempts with duplicate timestamps.
 
 ### 2. Log Parsing
-- `missing_level.log` - Tests log entries with missing severity levels.
+- `blank_line_test.log` - Tests handling of blank log lines.
+- `missing_level.log` - Tests entries with missing severity levels.
 - `syslog_test.log` - Tests parsing of Syslog-formatted entries.
 
-### 3. IP Address Extraction and Validation
+### 3. Duplicate Detection
+- `duplicate_test.log` - Tests detection of repeated log entries.
+
+### 4. IP Address Extraction and Validation
+- `ip_extraction_test.log` - Tests IPv4 extraction from regular log messages.
 - `ipv4_validation_test.log` - Tests valid and invalid IPv4 addresses.
 - `ipv4_boundary_test.log` - Tests IPv4 octet boundary values.
 - `ipv4_malformed_test.log` - Tests malformed IPv4 addresses.
+- `syslog_ip_extraction_test.log` - Tests IP extraction from Syslog messages.
+
+### 5. Severity Analysis
+- `severity_test.log` - Tests log severity classification and scoring.
+
+### 6. Unauthorized Access Detection
+- `unauthorized_access_test.log` - Tests identification of unauthorized-access events.
+
+### 7. Correlated Suspicious Activity
+- `suspicious_activity_test.log` - Tests correlation between brute-force attempts and unauthorized-access events.
 
 ## Running Automated Tests
 
