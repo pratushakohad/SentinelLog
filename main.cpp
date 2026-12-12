@@ -828,22 +828,15 @@ AnalysisResult analyzeLogFile(const string &filename)
         {
             result.failedLoginCount++;
 
-            size_t ipPosition = line.find("from ");
+            ipAddress = extractIPFromMessage(entry.message);
 
-            if (ipPosition != string::npos)
+            if (!ipAddress.empty())
             {
-                size_t ipEnd = line.find_first_of(" \t", ipPosition + 5);
+                result.ipCount[ipAddress]++;
 
-                ipAddress = line.substr(ipPosition + 5, ipEnd - (ipPosition + 5));
-
-                if (isValidIPAddress(ipAddress))
+                if (validTimestamp)
                 {
-                    result.ipCount[ipAddress]++;
-
-                    if (validTimestamp)
-                    {
-                        result.ipTimeSeconds[ipAddress].push_back(totalSeconds);
-                    }
+                    result.ipTimeSeconds[ipAddress].push_back(totalSeconds);
                 }
             }
         }

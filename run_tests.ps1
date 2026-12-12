@@ -4,6 +4,9 @@ $testFiles = @(
     "tests/exact_15min_test.log",
     "tests/two_attempts_test.log",
     "tests/duplicate_time_test.log",
+    "tests/ipv4_validation_test.log",
+    "tests/ipv4_boundary_test.log",
+    "tests/ipv4_malformed_test.log",
     "tests/nonexistent_test.log"
 )
 
@@ -67,6 +70,7 @@ foreach ($testFile in $testFiles) {
             $failed++
         }
     }
+    
     elseif ($testFile -eq "tests/duplicate_time_test.log") {
         if ($outputText -match "ALERT: IP 192\.168\.1\.210 made 3 or more failed login attempts within 15 minutes!" -and
             $outputText -match "Duplicate Log Entries:\s*2" -and
@@ -79,6 +83,42 @@ foreach ($testFile in $testFiles) {
             $failed++
         }
     }
+    elseif ($testFile -eq "tests/ipv4_validation_test.log") {
+        if ($outputText -match "Total Failed Login Attempts\s*:\s*4" -and
+            $outputText -match "Suspicious IP Addresses\s*:\s*0" -and
+            $outputText -match "IP Address:\s*192\.168\.1\.50\s*\|\s*Failed Attempts:\s*1") {
+            Write-Host "PASS - IPv4 address validation" -ForegroundColor Green
+            $passed++
+        }
+        else {
+            Write-Host "FAIL - IPv4 validation produced an incorrect result" -ForegroundColor Red
+            $failed++
+        }
+    }
+    elseif ($testFile -eq "tests/ipv4_boundary_test.log") {
+        if ($outputText -match "IP Address:\s*0\.0\.0\.0\s*\|\s*Failed Attempts:\s*1" -and
+            $outputText -match "IP Address:\s*255\.255\.255\.255\s*\|\s*Failed Attempts:\s*1" -and
+            $outputText -match "Suspicious IP Addresses\s*:\s*0") {
+            Write-Host "PASS - IPv4 boundary validation" -ForegroundColor Green
+            $passed++
+        }
+        else {
+            Write-Host "FAIL - IPv4 boundary validation produced an incorrect result" -ForegroundColor Red
+            $failed++
+        }
+    } 
+    elseif ($testFile -eq "tests/ipv4_malformed_test.log") {
+        if ($outputText -match "IP Address:\s*192\.168\.1\.10\s*\|\s*Failed Attempts:\s*1" -and
+            $outputText -match "Total Failed Login Attempts\s*:\s*3" -and
+            $outputText -match "Suspicious IP Addresses\s*:\s*0") {
+            Write-Host "PASS - Malformed IPv4 validation" -ForegroundColor Green
+            $passed++
+        }
+        else {
+            Write-Host "FAIL - Malformed IPv4 validation produced an incorrect result" -ForegroundColor Red
+            $failed++
+        }
+    }  
 }
 
 Write-Host "`n========== TEST SUMMARY =========="
